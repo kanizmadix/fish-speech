@@ -195,7 +195,6 @@ class MicrophoneRecorder:
                 overflow_count += 1
             pending.put(indata.copy())
 
-        start = time.perf_counter()
         speech_seen = False
         silence_started: float | None = None
         stopped_early = False
@@ -218,6 +217,9 @@ class MicrophoneRecorder:
 
         try:
             with stream:
+                # Start the clock only once the stream is actually open, so
+                # device-open latency is not deducted from the user's window.
+                start = time.perf_counter()
                 while True:
                     elapsed = time.perf_counter() - start
 
@@ -273,9 +275,23 @@ class MicrophoneRecorder:
         )
 
         if audio.size == 0:
-            raise MicrophoneError(
-                "The microphone produced no audio at all. The input device may "
-                "have been disconnected mid-recording."
+            # PortAudio opened the stream but the callback never fired once.
+            # On macOS the usual cause is that the OS is holding the first
+            # capture attempt while it decides on (or denies) the microphone
+            # permission prompt, which is why this is worded as permission
+            # first and hardware second. Observed on a real first run: the
+            # very first attempt yields zero blocks, and the next one works.
+            raise MicrophonePermissionError(
+                "The microphone opened but delivered no audio at all.\n"
+                "On the first run this is normally the macOS permission "
+                "prompt: the OS blocks the initial capture attempt while it "
+                "waits for you to allow access.\n"
+                "  1. Allow microphone access if you were prompted, or enable "
+                "it under System Settings > Privacy & Security > Microphone.\n"
+                "  2. Run the same command again; the second attempt succeeds "
+                "once permission is granted.\n"
+                "If permission is already granted, check that the input device "
+                "is still connected and selected in System Settings > Sound."
             )
 
         peak = float(np.max(np.abs(audio)))

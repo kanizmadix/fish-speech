@@ -14,6 +14,7 @@ can be replaced without editing this file.
 
 from __future__ import annotations
 
+import re
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -29,6 +30,66 @@ from src.tts.interface import SynthesisResult, TTSProvider
 # Spoken when ASR returns nothing, so a failed turn is still audible rather
 # than silently doing nothing.
 EMPTY_TRANSCRIPT_REPLY = "I did not catch that. Please try again."
+
+# Whisper does not always return an empty string for silence. Fed near-silent
+# room noise it commonly emits a single token such as "I", "You", "Thanks" or
+# "[BLANK_AUDIO]". Observed live in the Streamlit UI: a recording of quiet
+# transcribed as "I", which the response layer then answered earnestly.
+# Anything at or below this many letters is treated as no speech.
+_MIN_TRANSCRIPT_LETTERS = 2
+
+# Single words Whisper hallucinates from silence. Only rejected when they are
+# the *entire* transcript, so "yes please do that" is unaffected.
+_HALLUCINATION_SINGLETONS = frozenset(
+    {
+        "i", "you", "the", "a", "and", "so", "oh", "um", "uh", "mm", "hmm",
+        "yeah", "yes", "no", "ok", "okay", "thanks", "thank", "bye",
+        "blankaudio", "silence", "music", "applause", "inaudible",
+    }
+)
+
+
+# Whisper marks non-speech with bracketed or parenthesised annotations such as
+# "[BLANK_AUDIO]", "(music)" or "[ Silence ]". These are removed before the
+# word checks below, because otherwise "[BLANK_AUDIO]" tokenises into two
+# words ("blank", "audio") and slips past the single-word filter.
+_ANNOTATION_RE = re.compile(r"[\[\(\{][^\]\)\}]*[\]\)\}]")
+
+
+def is_meaningful_transcript(text: str) -> bool:
+    """Decide whether a transcript represents real speech.
+
+    Guards against Whisper's tendency to invent a word for silence. Returns
+    False for empty text, for bracketed non-speech annotations, for
+    transcripts with too few letters, and for a lone filler word.
+    """
+    stripped = (text or "").strip()
+    if not stripped:
+        return False
+
+    # Drop non-speech annotations; if that empties the string, it was noise.
+    stripped = _ANNOTATION_RE.sub(" ", stripped).strip()
+    if not stripped:
+        return False
+
+    lowered = stripped.lower()
+
+    letters = [c for c in lowered if c.isalpha()]
+    if len(letters) <= _MIN_TRANSCRIPT_LETTERS:
+        return False
+
+    words = [
+        word
+        for word in "".join(
+            c if (c.isalnum() or c.isspace()) else " " for c in lowered
+        ).split()
+        if word
+    ]
+
+    if len(words) == 1 and words[0] in _HALLUCINATION_SINGLETONS:
+        return False
+
+    return True
 
 
 @dataclass
@@ -286,11 +347,22 @@ class VoicePipeline:
             result.transcript = transcription.text
             result.timing.asr = transcription.latency_s
 
-            if transcription.is_empty:
-                result.warnings.append(
-                    "No speech detected in the audio. Speak louder or closer "
-                    "to the microphone, or lower VAD_THRESHOLD in .env"
-                )
+            if not is_meaningful_transcript(transcription.text):
+                if transcription.is_empty:
+                    result.warnings.append(
+                        "No speech detected in the audio. Speak louder or "
+                        "closer to the microphone, or lower VAD_THRESHOLD "
+                        "in .env"
+                    )
+                else:
+                    # Report what was discarded, otherwise this looks like the
+                    # transcript vanished for no reason.
+                    result.warnings.append(
+                        f"Discarded {transcription.text.strip()!r} as noise "
+                        "rather than speech. Whisper tends to emit a single "
+                        "filler word for near-silent audio."
+                    )
+                    result.transcript = ""
                 reply_text = EMPTY_TRANSCRIPT_REPLY
                 result.response = reply_text
             else:

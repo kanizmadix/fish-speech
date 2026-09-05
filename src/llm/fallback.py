@@ -85,12 +85,20 @@ _RULES: tuple[Rule, ...] = (
 
 # Used when nothing matches. Echoes the transcript so it is obvious from the
 # audio alone whether ASR heard the right words.
+#
+# Kept short deliberately. An earlier, chattier version ("...the fallback
+# response layer has no answer for that. Set LLM_BACKEND to ollama for real
+# replies.") took 240 tokens and 31s to synthesise, which made every
+# unmatched question feel broken. Synthesis costs ~3x the audio length, so
+# wording here is a latency decision, not just a style one.
 _ECHO_TEMPLATES: tuple[str, ...] = (
-    "I heard you say: {text}. The fallback response layer has no answer for "
-    "that. Set LLM_BACKEND to ollama for real replies.",
-    "You said: {text}. I am running the deterministic fallback, so I cannot "
-    "answer that properly. Try LLM_BACKEND=ollama.",
+    "I heard: {text}. Enable Ollama for a real answer.",
+    "You said: {text}. The fallback cannot answer that.",
 )
+
+# Long transcripts are truncated before being echoed, so a rambling question
+# does not produce a minute of synthesis.
+_ECHO_MAX_CHARS = 90
 
 _TIME_PATTERN = re.compile(
     r"\bwhat(\s+is|'s)?\s+the\s+time\b|\bwhat\s+time\s+is\s+it\b", re.IGNORECASE
@@ -150,5 +158,9 @@ class FallbackLLM(LLMProvider):
             if rule.pattern.search(probe):
                 return self._rng.choice(rule.replies)
 
+        echo = probe.rstrip(_STRIP_CHARS)
+        if len(echo) > _ECHO_MAX_CHARS:
+            echo = echo[:_ECHO_MAX_CHARS].rsplit(" ", 1)[0] + ", and so on"
+
         template = self._rng.choice(_ECHO_TEMPLATES)
-        return template.format(text=probe.rstrip(_STRIP_CHARS))
+        return template.format(text=echo)
