@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Fully local voice assistant for macOS: mic -> Whisper ASR -> LLM -> Fish Speech TTS -> speaker"
 readme = "README.md"
 requires-python = ">=3.10,<3.13"
-license = { text = "Apache-2.0" }
+license = { text = "MIT" }
 authors = [{ name = "kanizmadix" }]
 keywords = ["tts", "asr", "whisper", "fish-speech", "voice-assistant", "local", "macos", "mps"]
 classifiers = [
