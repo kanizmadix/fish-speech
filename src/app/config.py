@@ -262,6 +262,35 @@ class Settings:
         return "\n".join(lines)
 
 
+#: Voice seed used when TTS_SEED is not configured at all.
+#
+# Without a fixed seed, Fish Speech invents a new timbre *and* speaking style
+# for every request. Some of those styles insert long mid-sentence pauses,
+# which costs real wall-clock time because synthesis runs at roughly 3x the
+# audio length. Measured on "Hello, this is a local Fish Speech test.":
+#     seed 7 -> 0.14s internal silence, seed 123 -> 0.56s, seed 42 -> 1.22s
+# A fixed seed also keeps the assistant's voice stable between turns.
+DEFAULT_TTS_SEED = 7
+
+
+def _resolve_seed() -> int | None:
+    """Three distinct cases, which `_opt_int` alone cannot express.
+
+    TTS_SEED unset        -> DEFAULT_TTS_SEED (stable voice out of the box)
+    TTS_SEED= (empty)     -> None, a new random voice each turn
+    TTS_SEED=123          -> 123
+    """
+    raw = os.environ.get("TTS_SEED")
+    if raw is None:
+        return DEFAULT_TTS_SEED
+    if raw.strip() == "":
+        return None
+    try:
+        return int(raw.strip())
+    except ValueError as exc:
+        raise ValueError(f"TTS_SEED={raw!r} is not an integer") from exc
+
+
 def _build_settings() -> Settings:
     # Default is "cpu" on purpose. Measured on an Apple M4 with
     # fish-speech-1.5 (reproduce with `python scripts/benchmark.py`):
@@ -313,7 +342,7 @@ def _build_settings() -> Settings:
         tts_chunk_length=_int("TTS_CHUNK_LENGTH", 200),
         tts_reference_audio=ref_audio,
         tts_reference_text=_opt_str("TTS_REFERENCE_TEXT"),
-        tts_seed=_opt_int("TTS_SEED"),
+        tts_seed=_resolve_seed(),
         sample_rate=_int("AUDIO_SAMPLE_RATE", 16000),
         channels=_int("AUDIO_CHANNELS", 1),
         record_max_seconds=_float("RECORD_MAX_SECONDS", 15.0),
