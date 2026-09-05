@@ -1,0 +1,29 @@
+# FishVoice Streamlit configuration.
+#
+# SECURITY: Streamlit binds to 0.0.0.0 by default, which would publish this
+# app to every device on your network (and print an "External URL" to prove
+# it). This app has no authentication and can access the microphone, so it is
+# pinned to the loopback interface instead. Change `address` only if you
+# genuinely want other machines to reach it, and put auth in front of it if
+# you do.
+[server]
+address = "127.0.0.1"
+port = 8501
+headless = true
+
+# No usage statistics. This project is local-only by design.
+gatherUsageStats = false
+
+# Reruns on file save are convenient while developing but would reload 1.5 GB
+# of model weights on every edit.
+fileWatcherType = "none"
+
+# Recorded audio and uploads are small; 50 MB is plenty and bounds memory.
+maxUploadSize = 50
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "dark"
+primaryColor = "#00b4d8"
