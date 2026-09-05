@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment / secrets
+.env
+
+# Model weights (NEVER commit - multi-GB, and CC-BY-NC-SA-4.0 licensed)
+models/*
+!models/.gitkeep
+
+# Third-party source, cloned by scripts/setup.sh at a pinned tag
+vendor/*
+!vendor/.gitkeep
+
+# Generated audio
+outputs/*
+!outputs/.gitkeep
+audio/*
+!audio/.gitkeep
+*.wav
+*.mp3
+*.npy
+!tests/fixtures/*.wav
+
+# Hugging Face / torch caches
+.cache/
+.hypothesis/
+
+# macOS
+.DS_Store
+
+# Editors
+.idea/
+*.swp
+
+# Obsidian (stray, not part of this project)
+.obsidian/

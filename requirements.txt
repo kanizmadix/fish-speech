@@ -1,0 +1,63 @@
+# ---------------------------------------------------------------------------
+# FishVoice runtime dependencies (macOS / Apple Silicon, Python 3.12)
+#
+# Install with:  ./scripts/setup.sh
+#
+# Why Python 3.12 and not 3.13:
+#   fish-speech v1.5.1 pins numpy<=1.26.4, and numpy 1.26.4 publishes no
+#   cp313 wheels. 3.12 is the newest interpreter that resolves cleanly.
+#
+# Why torch 2.4.1:
+#   fish-speech v1.5.1 declares `torch<=2.4.1` in its `stable` extra. The
+#   macOS arm64 wheel ships MPS support, so no CUDA payload is downloaded.
+# ---------------------------------------------------------------------------
+
+# --- Core tensor runtime ---------------------------------------------------
+torch==2.4.1
+torchaudio==2.4.1
+numpy==1.26.4
+
+# --- Fish Speech v1.5.1 inference path ------------------------------------
+# This is a deliberately minimal subset of upstream's pyproject. Upstream
+# also lists gradio, wandb, tensorboard, datasets, funasr, modelscope,
+# kui, uvicorn, pyaudio and silero-vad, which are only needed for their
+# WebUI / training / API server. Skipping them saves several GB.
+einops>=0.7.0
+einx[torch]==0.2.2
+vector_quantize_pytorch==1.14.24
+hydra-core>=1.3.2
+omegaconf>=2.3.0
+lightning>=2.1.0
+loralib==0.1.2
+loguru>=0.7.0
+natsort>=8.4.0
+pyrootutils>=1.0.4
+tiktoken>=0.8.0
+transformers>=4.45.2,<4.50
+pydantic==2.9.2
+rich>=13.5.3
+tqdm>=4.66.0
+
+# --- Audio I/O ------------------------------------------------------------
+# sounddevice ships a prebuilt PortAudio inside its macOS arm64 wheel, so
+# there is no `brew install portaudio` step and no PyAudio build from source.
+sounddevice>=0.4.6
+soundfile>=0.12.1
+
+# --- ASR ------------------------------------------------------------------
+# faster-whisper runs Whisper through CTranslate2. On Apple Silicon this is
+# CPU-only (CTranslate2 has no Metal backend) but is still several times
+# faster than openai-whisper and light on memory.
+faster-whisper>=1.0.3
+
+# --- Model download -------------------------------------------------------
+huggingface_hub[cli]>=0.24.0
+
+# --- UI -------------------------------------------------------------------
+streamlit>=1.37.0
+
+# --- Config ---------------------------------------------------------------
+python-dotenv>=1.0.1
+
+# --- Tests ----------------------------------------------------------------
+pytest>=8.0.0

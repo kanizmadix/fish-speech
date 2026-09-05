@@ -1,0 +1,64 @@
+[project]
+name = "fishvoice"
+version = "0.1.0"
+description = "Fully local voice assistant for macOS: mic -> Whisper ASR -> LLM -> Fish Speech TTS -> speaker"
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+license = { text = "Apache-2.0" }
+authors = [{ name = "kanizmadix" }]
+keywords = ["tts", "asr", "whisper", "fish-speech", "voice-assistant", "local", "macos", "mps"]
+classifiers = [
+    "Programming Language :: Python :: 3.12",
+    "Operating System :: MacOS :: MacOS X",
+    "Topic :: Multimedia :: Sound/Audio :: Speech",
+]
+
+# Kept in sync with requirements.txt, which carries the explanatory comments.
+dependencies = [
+    "torch==2.4.1",
+    "torchaudio==2.4.1",
+    "numpy==1.26.4",
+    "einops>=0.7.0",
+    "einx[torch]==0.2.2",
+    "vector_quantize_pytorch==1.14.24",
+    "hydra-core>=1.3.2",
+    "omegaconf>=2.3.0",
+    "lightning>=2.1.0",
+    "loralib==0.1.2",
+    "loguru>=0.7.0",
+    "natsort>=8.4.0",
+    "pyrootutils>=1.0.4",
+    "tiktoken>=0.8.0",
+    "transformers>=4.45.2,<4.50",
+    "pydantic==2.9.2",
+    "rich>=13.5.3",
+    "tqdm>=4.66.0",
+    "sounddevice>=0.4.6",
+    "soundfile>=0.12.1",
+    "faster-whisper>=1.0.3",
+    "huggingface_hub[cli]>=0.24.0",
+    "streamlit>=1.37.0",
+    "python-dotenv>=1.0.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0"]
+
+[project.urls]
+Repository = "https://github.com/kanizmadix/fish-speech"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Marks tests that need real model weights or real audio hardware.
+markers = [
+    "slow: requires model weights on disk and takes tens of seconds",
+    "hardware: requires a real microphone or speaker",
+]
+filterwarnings = ["ignore::FutureWarning", "ignore::DeprecationWarning"]
