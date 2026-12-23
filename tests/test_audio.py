@@ -160,3 +160,19 @@ def test_level_callback_fires(tmp_path):
     assert levels, "on_level was never called"
     assert all(rms >= 0.0 for _, rms in levels)
     assert levels[-1][0] > levels[0][0], "elapsed time should increase"
+
+
+def test_backend_initialization_error_is_reported(monkeypatch):
+    import builtins
+    real_import = builtins.__import__
+
+    def unavailable(name, *args, **kwargs):
+        if name == "sounddevice":
+            raise RuntimeError("audio backend offline")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", unavailable)
+    ok, reason = check_microphone()
+    assert not ok and "audio backend offline" in reason
+    with pytest.raises(ValueError):
+        MicrophoneRecorder().record(max_seconds=0)

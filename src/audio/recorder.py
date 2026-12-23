@@ -69,6 +69,9 @@ def _import_sounddevice():
             f"sounddevice could not load PortAudio: {exc}\n"
             "Try: .venv/bin/pip install --force-reinstall sounddevice"
         ) from exc
+    except Exception as exc:
+        # Backends can fail during module initialization on a headless host.
+        raise MicrophoneError(f"Could not initialize audio input: {exc}") from exc
     return sd
 
 
@@ -166,13 +169,13 @@ class MicrophoneRecorder:
             MicrophonePermissionError: macOS denied access (all-zero audio).
             MicrophoneError: no device, or the stream failed to open.
         """
-        sd = _import_sounddevice()
         cfg = self.settings
 
         limit = float(max_seconds if max_seconds is not None else cfg.record_max_seconds)
         if limit <= 0:
             raise ValueError(f"max_seconds must be positive, got {limit}")
 
+        sd = _import_sounddevice()
         vad_on = cfg.vad_enabled if use_vad is None else use_vad
         sample_rate = cfg.sample_rate
         channels = max(1, cfg.channels)
